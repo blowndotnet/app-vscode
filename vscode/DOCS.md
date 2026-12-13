@@ -96,6 +96,30 @@ return to the defaults as delivered by this app, do the following:
 1. Execute the following command in the terminal window: `reset-settings`.
 1. Done!
 
+## The Home Assistant extension
+
+This app ships [HA Config][vscode-ha-config] (`blown.vscode-ha-config`), a
+maintained fork of the Home Assistant Config Helper extension
+(`keesschollaart.vscode-home-assistant`), which it replaces. On the first start
+after the switch, the app moves your settings and keybindings over:
+
+- `vscode-home-assistant.*` settings in your user `settings.json` are renamed
+  to `vscode-ha-config.*`, so values kept there, such as `hostUrl` and
+  `longLivedAccessToken`, keep working.
+- Home Assistant commands in `keybindings.json` are renamed the same way.
+- A backup of each file it changes is kept next to it, ending in
+  `.vscode-home-assistant.bak`.
+- Settings in `/config/.vscode/settings.json` are left alone, but the app log
+  tells you to rename them.
+
+**If you entered a URL and token through the old extension's authentication
+command, enter them again.** That extension kept them in VS Code's secret
+storage, which belongs to each extension, so HA Config cannot read them. Until
+you do, HA Config connects to the Home Assistant instance this app runs on.
+Open the Command Palette, run
+**Home Assistant: Manage Home Assistant Authentication**, and enter the URL
+and token.
+
 ## Using AI coding assistants
 
 This app is built on [code-server][code-server], which is a build of
@@ -244,3 +268,4 @@ SOFTWARE.
 [reddit]: https://reddit.com/r/homeassistant
 [releases]: https://github.com/hassio-addons/app-vscode/releases
 [semver]: https://semver.org/spec/v2.0.0
+[vscode-ha-config]: https://github.com/jlusky/vscode-ha-config
