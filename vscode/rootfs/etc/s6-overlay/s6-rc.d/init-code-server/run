@@ -80,20 +80,64 @@ fi
 readonly OLD_HA_PREFIX='vscode-home-assistant'
 readonly NEW_HA_PREFIX='vscode-ha-config'
 
+# Keeps a one-time backup of a file before it is migrated. The copy goes to a
+# temporary file first and is renamed only once complete, so an interrupted
+# copy never passes for a backup. Returns 1 when no backup could be made.
 backup_before_ha_migration() {
     local file="${1}"
-    if ! bashio::fs.file_exists "${file}.${OLD_HA_PREFIX}.bak"; then
-        cp "${file}" "${file}.${OLD_HA_PREFIX}.bak"
+    local backup="${file}.${OLD_HA_PREFIX}.bak"
+    if bashio::fs.file_exists "${backup}"; then
+        return 0
+    fi
+    if ! cp "${file}" "${backup}.tmp" || ! mv -f "${backup}.tmp" "${backup}"; then
+        rm -f "${backup}.tmp"
+        bashio::log.warning \
+            "Could not back up ${file}; not migrating its" \
+            "${OLD_HA_PREFIX}.* entries."
+        return 1
     fi
 }
 
+# Prints a JSONC file with its // and /* */ comments removed, so that
+# commented-out examples are not taken for real settings. Text inside strings,
+# such as URLs, is kept.
+strip_jsonc_comments() {
+    awk '
+        BEGIN { in_block = 0 }
+        {
+            line = $0; out = ""; in_str = 0; n = length(line)
+            for (i = 1; i <= n; i++) {
+                c = substr(line, i, 1); nxt = substr(line, i + 1, 1)
+                if (in_block) {
+                    if (c == "*" && nxt == "/") { in_block = 0; i++ }
+                    continue
+                }
+                if (in_str) {
+                    out = out c
+                    if (c == "\\") { out = out nxt; i++ }
+                    else if (c == "\"") { in_str = 0 }
+                    continue
+                }
+                if (c == "\"") { in_str = 1; out = out c; continue }
+                if (c == "/" && nxt == "/") { break }
+                if (c == "/" && nxt == "*") { in_block = 1; i++; continue }
+                out = out c
+            }
+            print out
+        }
+    ' "${1}"
+}
+
 settings_file='/data/vscode/User/settings.json'
-if grep -q "\"${OLD_HA_PREFIX}\." "${settings_file}"; then
-    backup_before_ha_migration "${settings_file}"
+if grep -q "\"${OLD_HA_PREFIX}\." "${settings_file}" \
+    && backup_before_ha_migration "${settings_file}"; then
     while read -r old_key; do
         new_key="${NEW_HA_PREFIX}.${old_key#"${OLD_HA_PREFIX}."}"
-        # Never create a duplicate key; the new one wins if both are present.
-        if grep -qF "\"${new_key}\"" "${settings_file}"; then
+        # Never create a duplicate key; the new one wins if it is set.
+        # Commented-out examples of the new key don't count.
+        active_settings="$(strip_jsonc_comments "${settings_file}")"
+        if grep -qE "\"${new_key//./\\.}\"[[:space:]]*:" \
+            <<< "${active_settings}"; then
             bashio::log.warning \
                 "Setting ${old_key} not migrated: ${new_key} is already set." \
                 "Remove ${old_key} from your settings.json."
@@ -111,8 +155,8 @@ fi
 # "config.vscode-home-assistant.*" references in when clauses.
 keybindings_file='/data/vscode/User/keybindings.json'
 if bashio::fs.file_exists "${keybindings_file}" \
-    && grep -q "${OLD_HA_PREFIX}\." "${keybindings_file}"; then
-    backup_before_ha_migration "${keybindings_file}"
+    && grep -q "${OLD_HA_PREFIX}\." "${keybindings_file}" \
+    && backup_before_ha_migration "${keybindings_file}"; then
     sed -i "s/${OLD_HA_PREFIX}\./${NEW_HA_PREFIX}./g" "${keybindings_file}"
     bashio::log.info "Migrated Home Assistant commands in keybindings.json"
 fi
