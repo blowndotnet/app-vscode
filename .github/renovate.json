@@ -76,7 +76,7 @@
       "managerFilePatterns": ["/vscode/vscode.extensions$/"],
       "matchStrings": ["blown\\.vscode-ha-config#(?<currentValue>.+)\\s"],
       "datasourceTemplate": "github-releases",
-      "depNameTemplate": "jlusky/vscode-ha-config",
+      "depNameTemplate": "blowndotnet/vscode-ha-config",
       "extractVersionTemplate": "^v(?<version>.*)$"
     },
     {
