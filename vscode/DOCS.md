@@ -268,4 +268,4 @@ SOFTWARE.
 [reddit]: https://reddit.com/r/homeassistant
 [releases]: https://github.com/hassio-addons/app-vscode/releases
 [semver]: https://semver.org/spec/v2.0.0
-[vscode-ha-config]: https://github.com/jlusky/vscode-ha-config
+[vscode-ha-config]: https://github.com/blowndotnet/vscode-ha-config
